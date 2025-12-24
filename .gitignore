@@ -1,0 +1,22 @@
+# Go
+/bin/
+/dist/
+/coverage/
+/*.out
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Docker / Compose
+**/.env
+**/.env.*
+**/node_modules
+
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+**/terraform.tfstate*
