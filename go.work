@@ -1,4 +1,7 @@
 go 1.25.0
 
-use ./cli/hello-cli
-use .
+use (
+	./cli/hello-cli
+	./docker
+	.
+)
