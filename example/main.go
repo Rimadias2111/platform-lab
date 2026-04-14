@@ -6,13 +6,18 @@ import (
 	"log"
 	"os"
 
+	"go.temporal.io/sdk/client"
+
+	"platform-lab/example/activities"
 	adapter "platform-lab/example/adapters/postgres"
 	"platform-lab/example/app"
 	"platform-lab/example/app/command"
 	"platform-lab/example/app/query"
+	"platform-lab/example/app/workflow"
 	"platform-lab/example/domain"
 	"platform-lab/pkg/cqrs"
 	"platform-lab/pkg/postgres"
+	tmpl "platform-lab/pkg/temporal"
 )
 
 func main() {
@@ -50,6 +55,27 @@ func main() {
 		},
 	}
 
+	// Temporal client.
+	tc, err := tmpl.NewClient(tmpl.Config{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer tc.Close()
+
+	// Temporal worker.
+	w, err := tmpl.NewWorker(tc, tmpl.WorkerConfig{TaskQueue: "articles"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	w.RegisterWorkflow(workflow.ArticleStatsWorkflow)
+	w.RegisterActivity(&activities.ArticleActivities{
+		GetStats: application.Queries.GetArticleStats,
+	})
+	if err := w.Start(); err != nil {
+		log.Fatal(err)
+	}
+	defer w.Stop()
+
 	ctx := context.Background()
 
 	article, err := application.Commands.CreateArticle.Handle(ctx, command.CreateArticle{
@@ -61,6 +87,16 @@ func main() {
 		log.Fatal(err)
 	}
 	fmt.Printf("Created: %s — %s\n", article.ID(), article.Title())
+
+	// Start stats workflow — will collect stats after 30 min (or immediately on boost signal).
+	_, err = tc.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
+		ID:        "article-stats-" + article.ID().String(),
+		TaskQueue: "articles",
+	}, workflow.ArticleStatsWorkflow, article.ID().String())
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Stats workflow started for article %s\n", article.ID())
 
 	published, err := application.Commands.PublishArticle.Handle(ctx, command.PublishArticle{
 		ID: article.ID(),

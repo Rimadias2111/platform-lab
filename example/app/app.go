@@ -15,8 +15,9 @@ type Commands struct {
 }
 
 type Queries struct {
-	GetArticle   cqrs.QueryHandler[query.GetArticle, domain.Article]
-	ListArticles cqrs.QueryHandler[query.ListArticles, []domain.Article]
+	GetArticle      cqrs.QueryHandler[query.GetArticle, domain.Article]
+	ListArticles    cqrs.QueryHandler[query.ListArticles, []domain.Article]
+	GetArticleStats cqrs.QueryHandler[query.GetArticleStats, query.ArticleStats]
 }
 
 type App struct {
@@ -32,8 +33,9 @@ func New(repo domain.ArticleRepository, tx domain.TxManager) App {
 			DeleteArticle:  command.NewDeleteArticleHandler(repo),
 		},
 		Queries: Queries{
-			GetArticle:   query.NewGetArticleHandler(repo),
-			ListArticles: query.NewListArticlesHandler(repo),
+			GetArticle:      query.NewGetArticleHandler(repo),
+			ListArticles:    query.NewListArticlesHandler(repo),
+			GetArticleStats: query.NewGetArticleStatsHandler(),
 		},
 	}
 }
