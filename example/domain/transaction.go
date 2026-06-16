@@ -1,11 +1,9 @@
 package domain
 
-import "context"
+import "platform-lab/pkg/postgres"
 
 type Store struct {
 	Article ArticleRepository
 }
 
-type TxManager interface {
-	Transact(ctx context.Context, fn func(store Store) error) error
-}
+type TxManager = postgres.TransactionProvider[Store]
