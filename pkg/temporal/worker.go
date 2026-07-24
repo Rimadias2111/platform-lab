@@ -11,6 +11,10 @@ import (
 type WorkerConfig struct {
 	TaskQueue string
 
+	DeploymentName string
+	BuildID        string
+	UseVersioning  bool
+
 	MaxConcurrentActivities          int
 	MaxConcurrentWorkflowTasks       int
 	WorkerActivitiesPerSecond        float64
@@ -28,6 +32,20 @@ func NewWorker(c *Client, cfg WorkerConfig) (*Worker, error) {
 	}
 
 	opts := worker.Options{}
+
+	if cfg.UseVersioning {
+		if cfg.BuildID == "" || cfg.DeploymentName == "" {
+			return nil, fmt.Errorf("temporal: versioning requires DeploymentName and BuildID")
+		}
+		opts.DeploymentOptions = worker.DeploymentOptions{
+			UseVersioning: true,
+			Version: worker.WorkerDeploymentVersion{
+				DeploymentName: cfg.DeploymentName,
+				BuildID:        cfg.BuildID,
+			},
+			DefaultVersioningBehavior: workflow.VersioningBehaviorAutoUpgrade,
+		}
+	}
 
 	if cfg.MaxConcurrentActivities > 0 {
 		opts.MaxConcurrentActivityExecutionSize = cfg.MaxConcurrentActivities
